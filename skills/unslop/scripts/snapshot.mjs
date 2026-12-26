@@ -103,7 +103,7 @@ try {
   if (source.protocol === "file:" && !source.hostname && new URL(page.url()).href.split("#")[0] === source.href) {
     const directory = dirname(fileURLToPath(source));
     const root = realpathSync(directory);
-    const hrefs = await page.locator(stylesheetLinks).evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    const hrefs = await page.locator(stylesheetLinks).evaluateAll((links) => links.map((link) => link.href));
     for (const href of hrefs) {
       try {
         const resource = new URL(href, source);
@@ -122,7 +122,7 @@ try {
   }
   const html = await page.evaluate(async ([label, scheme, fileStyles, stylesheetLinks]) => {
     const LIMIT = 3_000_000;
-    const absolute = (value, base = location.href) => {
+    const absolute = (value, base = document.baseURI) => {
       try {
         return new URL(value, base).href;
       } catch {
@@ -168,7 +168,7 @@ try {
     for (const sheet of document.styleSheets) {
       const owner = sheet.ownerNode;
       let text = "";
-      let base = location.href;
+      let base = document.baseURI;
       if (sheet.href) {
         base = sheet.href;
         if (Object.hasOwn(fileStyles, base)) {
@@ -219,7 +219,7 @@ try {
     }
     copy.querySelectorAll("a[href]").forEach((node) => node.setAttribute("href", absolute(node.getAttribute("href"))));
     for (const node of copy.querySelectorAll("[style*='url(']")) {
-      node.setAttribute("style", await urls(node.getAttribute("style"), location.href));
+      node.setAttribute("style", await urls(node.getAttribute("style"), document.baseURI));
     }
     const style = document.createElement("style");
     let text = css.join("\n");
