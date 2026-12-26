@@ -228,3 +228,19 @@ test("quoted CSS URLs keep parentheses and allow surrounding whitespace", (t) =>
   }
   assert.ok(html.includes("url( '#mask' )"));
 });
+
+test("inlining two fragments of one SVG keeps each reference distinct", (t) => {
+  const { dir, file } = fixture();
+  writeFileSync(file, `<!doctype html><style></style><script>
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><filter id="a"/><filter id="b"/></svg>';
+    const src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    document.querySelector("style").textContent = ".a{filter:url(" + src + "#a)} .b{filter:url(" + src + "#b)}";
+  </script>`);
+  const out = join(dir, "out.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  assert.match(html, /data:image\/svg\+xml;base64,[\w+/=]+#a"/);
+  assert.match(html, /data:image\/svg\+xml;base64,[\w+/=]+#b"/);
+});

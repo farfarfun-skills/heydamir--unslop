@@ -132,10 +132,14 @@ try {
     const inlined = new Map();
     const inline = async (href) => {
       if (!href || href.startsWith("data:")) return href;
-      if (!inlined.has(href)) {
+      // Fetch a shared resource once, then restore each SVG fragment on its own URL.
+      const hash = href.indexOf("#");
+      const resource = hash === -1 ? href : href.slice(0, hash);
+      const fragment = hash === -1 ? "" : href.slice(hash);
+      if (!inlined.has(resource)) {
         inlined.set(
-          href,
-          fetch(href)
+          resource,
+          fetch(resource)
             .then((response) => (response.ok ? response.blob() : null))
             .then((blob) =>
               blob && blob.size < LIMIT
@@ -144,12 +148,12 @@ try {
                     reader.onload = () => done(reader.result);
                     reader.readAsDataURL(blob);
                   })
-                : href,
+                : resource,
             )
-            .catch(() => href),
+            .catch(() => resource),
         );
       }
-      return inlined.get(href);
+      return (await inlined.get(resource)) + fragment;
     };
     const urls = async (css, base) => {
       const found = css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi);
