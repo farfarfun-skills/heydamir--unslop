@@ -152,11 +152,12 @@ try {
       return inlined.get(href);
     };
     const urls = async (css, base) => {
-      const found = [...css.matchAll(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g)];
+      const found = css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi);
       let result = css;
-      for (const [whole, , value] of found) {
-        if (/^(#|%23)/.test(value.trim())) continue;
-        const data = await inline(absolute(value.trim(), base));
+      for (const [whole, double, single, bare] of found) {
+        const value = double ?? single ?? bare;
+        if (!value || /^(?:#|%23|data:)/i.test(value)) continue;
+        const data = await inline(absolute(value, base));
         result = result.split(whole).join(`url("${data}")`);
       }
       return result;
@@ -218,7 +219,7 @@ try {
       if (value) node.setAttribute(attr, await inline(absolute(value)));
     }
     copy.querySelectorAll("a[href]").forEach((node) => node.setAttribute("href", absolute(node.getAttribute("href"))));
-    for (const node of copy.querySelectorAll("[style*='url(']")) {
+    for (const node of copy.querySelectorAll("[style*='url(' i]")) {
       node.setAttribute("style", await urls(node.getAttribute("style"), document.baseURI));
     }
     const style = document.createElement("style");

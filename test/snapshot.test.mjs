@@ -211,3 +211,20 @@ test("a base element applies to links, local sheets and inline CSS", (t) => {
     assert.ok(html.includes(pathToFileURL(join(dir, "assets", asset)).href), asset);
   }
 });
+
+test("quoted CSS URLs keep parentheses and allow surrounding whitespace", (t) => {
+  const { dir, file } = fixture();
+  writeFileSync(file, `<!doctype html><style>
+    .art { background: url( "photo(2).png" ) }
+    .mask { mask: url( '#mask' ) }
+  </style><div style="background: URL( 'tile.png' )"></div>`);
+  const out = join(dir, "saved", "copy.html");
+  const result = run([file, out]);
+  if (skipIfNoBrowser(t, result)) return;
+  assert.equal(result.status, 0, result.stderr);
+  const html = readFileSync(out, "utf8");
+  for (const name of ["photo(2).png", "tile.png"]) {
+    assert.ok(html.includes(pathToFileURL(join(dir, name)).href), name);
+  }
+  assert.ok(html.includes("url( '#mask' )"));
+});
